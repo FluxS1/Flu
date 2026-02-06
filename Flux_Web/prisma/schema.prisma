@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id            String        @id @default(uuid())
+  name          String        @unique
+  slug          String        @unique
+  description   String?
+  image         String?
+  parentId      String?
+  parent        Category?     @relation("CategoryToSubcategory", fields: [parentId], references: [id], onDelete: Cascade)
+  subcategories Category[]    @relation("CategoryToSubcategory")
+  products      Product[]
+  isActive      Boolean       @default(true)
+  displayOrder  Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([parentId])
+  @@index([slug])
+}
+
+model Product {
+  id               String           @id @default(uuid())
+  name             String
+  slug             String           @unique
+  shortDescription String?
+  fullDescription  String?
+  features         String[]
+  price            Decimal          @db.Decimal(10, 2)
+  originalPrice    Decimal?         @db.Decimal(10, 2)
+  images           String[]
+  categoryId       String
+  category         Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tags             String[]
+  isActive         Boolean          @default(true)
+  isFeatured       Boolean          @default(false)
+  viewCount        Int              @default(0)
+  discountId       String?
+  discount         Discount?        @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  ratings          Rating[]
+  reviews          Review[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([categoryId])
+  @@index([slug])
+  @@index([isActive])
+  @@index([isFeatured])
+}
+
+model Discount {
+  id            String    @id @default(uuid())
+  name          String
+  type          String    // PERCENTAGE or FIXED
+  value         Decimal   @db.Decimal(10, 2)
+  startDate     DateTime?
+  endDate       DateTime?
+  isActive      Boolean   @default(true)
+  products      Product[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([isActive])
+}
+
+model Rating {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerName String
+  customerEmail String
+  rating      Int      // 1-5
+  isApproved  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([productId])
+  @@index([isApproved])
+}
+
+model Review {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerName String
+  customerEmail String
+  title       String?
+  content     String
+  rating      Int      // 1-5
+  isApproved  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([productId])
+  @@index([isApproved])
+}
+
+model CustomRequest {
+  id          String   @id @default(uuid())
+  customerName String
+  customerEmail String
+  telegram    String?
+  instagram   String?
+  subject     String
+  description String
+  status      String   @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED, REJECTED
+  priority    String   @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+model SiteSettings {
+  id              String   @id @default(uuid())
+  key             String   @unique
+  value           String
+  category        String   @default("GENERAL") // GENERAL, CONTACT, SEO, APPEARANCE
+  description     String?
+  updatedAt       DateTime @updatedAt
+
+  @@index([key])
+  @@index([category])
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  action      String
+  entity      String
+  entityId    String?
+  details     String?
+  ipAddress   String?
+  userAgent   String?
+  timestamp   DateTime @default(now())
+
+  @@index([entity])
+  @@index([timestamp])
+}
+
+model SecurityLog {
+  id          String   @id @default(uuid())
+  event       String
+  severity    String   // INFO, WARNING, ERROR, CRITICAL
+  ipAddress   String?
+  userAgent   String?
+  details     String?
+  timestamp   DateTime @default(now())
+
+  @@index([severity])
+  @@index([timestamp])
+}
+
+model AdminCredentials {
+  id          String   @id @default(uuid())
+  accessCode  String   @unique
+  isActive    Boolean  @default(true)
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
